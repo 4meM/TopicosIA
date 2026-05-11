@@ -5,7 +5,12 @@ set(CMAKE_CXX_STANDARD 11)
 
 set(SOURCE_FILES main.cpp GLAD/src/glad.c)
 set(HEADER_FILES shader.h
-        delaunator.h)
+        delaunator.h
+        includes/A-star.h
+        includes/PathFinder.h
+        includes/graph.h
+        A-star.cpp
+)
 
 set(dir ${CMAKE_CURRENT_SOURCE_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${dir}/build)
