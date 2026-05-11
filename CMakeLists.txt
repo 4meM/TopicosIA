@@ -10,6 +10,18 @@ set(HEADER_FILES shader.h
         includes/PathFinder.h
         includes/graph.h
         A-star.cpp
+        includes/Bfs.h
+        Bfs.cpp
+        includes/Dfs.h
+        Dfs.cpp
+        includes/GreedyBFS.h
+        GreedyBFS.cpp
+        includes/HillClimbing.h
+        HillClimbing.cpp
+        includes/Dijkstra.h
+        Dijkstra.cpp
+        includes/IDAStar.h
+        IDAStar.cpp
 )
 
 set(dir ${CMAKE_CURRENT_SOURCE_DIR})

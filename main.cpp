@@ -2,15 +2,22 @@
 #include <GLFW/glfw3.h>
 #include <vector>
 #include <iostream>
+#include <string>
 #include "delaunator.h"
 #include "includes/Graph.h"
-#include "includes/A-star.h" // Asegúrate de que el archivo se llame así
+#include "includes/A-star.h"
+#include "includes/Dijkstra.h"
+#include "includes/BFS.h"
+#include "includes/DFS.h"
+#include "includes/GreedyBFS.h"
+#include "includes/HillClimbing.h"
+#include "includes/IDAStar.h"
 
 using namespace std;
-
-// --- CONFIGURACIÓN Y GLOBALES ---
-const unsigned int SCR_WIDTH = 1400;
-const unsigned int SCR_HEIGHT = 900;
+#define N 10000
+//  CONFIGURACION Y GLOBALES
+const unsigned int SCR_WIDTH = 2560;
+const unsigned int SCR_HEIGHT = 1440;
 
 std::vector<std::vector<Edge>> adj;
 std::vector<double> points;
@@ -23,12 +30,21 @@ double lastTime = 0.0;
 double stepDelay = 0.1;
 
 Pathfinder* currentAlgorithm = nullptr;
+int activeAlgorithmIndex = 1;
+
 AStar astarInstance;
+Dijkstra dijkstraInstance;
+BFS bfsInstance;
+DFS dfsInstance;
+GreedyBFS greedyInstance;
+HillClimbing hcInstance;
+IDAStar idastarInstance;
 
 // --- DECLARACIONES ---
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods);
+void updateWindowTitle(GLFWwindow* window);
 
 // --- FUNCIONES AUXILIARES ---
 int getClosestNode(double x, double y) {
@@ -51,7 +67,7 @@ double normY(double y) { return 1.0 - (y / SCR_HEIGHT) * 2.0; }
 
 void generatePoints() {
     srand(time(NULL));
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0; i < N; i++) {
         points.push_back(rand() % SCR_WIDTH);
         points.push_back(rand() % SCR_HEIGHT);
     }
@@ -83,6 +99,22 @@ void construirGrafo(const delaunator::Delaunator& d) {
             }
         }
     }
+}
+
+// --- ACTUALIZACIÓN DE TÍTULO (MENÚ) ---
+void updateWindowTitle(GLFWwindow* window) {
+    std::string algName;
+    switch(activeAlgorithmIndex) {
+        case 1: algName = "A*"; break;
+        case 2: algName = "Dijkstra"; break;
+        case 3: algName = "BFS"; break;
+        case 4: algName = "DFS"; break;
+        case 5: algName = "Greedy Best-First"; break;
+        case 6: algName = "Hill Climbing"; break;
+        case 7: algName = "IDA*"; break;
+    }
+    std::string title = "[ Activo: " + algName + " ] | Teclas 1-7 para cambiar | Click Izq: Inicio | Click Der: Fin";
+    glfwSetWindowTitle(window, title.c_str());
 }
 
 // --- FUNCIONES DE DIBUJO ---
@@ -159,8 +191,10 @@ int main() {
     delaunator::Delaunator d(points);
     construirGrafo(d);
 
-    // Asignar el algoritmo inicial
+    // Asignar el algoritmo inicial por defecto
     currentAlgorithm = &astarInstance;
+    activeAlgorithmIndex = 1;
+    updateWindowTitle(window);
 
     while (!glfwWindowShouldClose(window))
     {
@@ -196,15 +230,20 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     if (action == GLFW_PRESS) {
         double xpos, ypos;
         glfwGetCursorPos(window, &xpos, &ypos);
-        int node = getClosestNode(xpos, ypos);
+
+        int actualWidth, actualHeight;
+        glfwGetWindowSize(window, &actualWidth, &actualHeight);
+
+        double mappedX = (xpos / actualWidth) * SCR_WIDTH;
+        double mappedY = (ypos / actualHeight) * SCR_HEIGHT;
+
+        int node = getClosestNode(mappedX, mappedY);
 
         if (button == GLFW_MOUSE_BUTTON_LEFT) startNode = node;
         else if (button == GLFW_MOUSE_BUTTON_RIGHT) endNode = node;
 
         if (startNode != -1 && endNode != -1 && currentAlgorithm != nullptr) {
-            // Inicializar el algoritmo (limpiar colas, setear inicio/fin)
             currentAlgorithm->initialize(startNode, endNode, adj, points);
-            // Dar el primer paso inmediatamente
             currentStepState = currentAlgorithm->step();
             lastTime = glfwGetTime();
         }
@@ -215,10 +254,40 @@ void processInput(GLFWwindow* window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
-    // Ejemplo: Cambiar de algoritmo con las teclas (1 = A*, 2 = Dijkstra, etc.)
-    if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) {
-        currentAlgorithm = &astarInstance;
-        std::cout << "Algoritmo seleccionado: A*" << std::endl;
+    bool changed = false;
+
+    if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS && activeAlgorithmIndex != 1) {
+        currentAlgorithm = &astarInstance; activeAlgorithmIndex = 1; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS && activeAlgorithmIndex != 2) {
+        currentAlgorithm = &dijkstraInstance; activeAlgorithmIndex = 2; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS && activeAlgorithmIndex != 3) {
+        currentAlgorithm = &bfsInstance; activeAlgorithmIndex = 3; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS && activeAlgorithmIndex != 4) {
+        currentAlgorithm = &dfsInstance; activeAlgorithmIndex = 4; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_5) == GLFW_PRESS && activeAlgorithmIndex != 5) {
+        currentAlgorithm = &greedyInstance; activeAlgorithmIndex = 5; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_6) == GLFW_PRESS && activeAlgorithmIndex != 6) {
+        currentAlgorithm = &hcInstance; activeAlgorithmIndex = 6; changed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_7) == GLFW_PRESS && activeAlgorithmIndex != 7) {
+        currentAlgorithm = &idastarInstance; activeAlgorithmIndex = 7; changed = true;
+    }
+
+    if (changed) {
+        updateWindowTitle(window);
+        std::cout << "Algoritmo cambiado a la opcion: " << activeAlgorithmIndex << std::endl;
+
+        // Reiniciar la búsqueda automáticamente si cambiamos de algoritmo y ya hay nodos seleccionados
+        if (startNode != -1 && endNode != -1) {
+            currentAlgorithm->initialize(startNode, endNode, adj, points);
+            currentStepState = currentAlgorithm->step();
+            lastTime = glfwGetTime();
+        }
     }
 }
 

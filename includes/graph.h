@@ -7,7 +7,7 @@
 #include <vector>
 
 struct Edge {
-    int to;          // Índice del nodo vecino
-    double weight;   // Distancia/Costo
+    int to;
+    double weight;
 };
 #endif //GRAPH_H
